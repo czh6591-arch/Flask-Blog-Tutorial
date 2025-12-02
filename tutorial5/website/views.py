@@ -14,6 +14,42 @@ def home():
     return render_template("home.html", user=current_user, posts=posts)
 
 
+@views.route("/user/<username>")
+@login_required
+def user_profile(username):
+    user = User.query.filter_by(username=username).first()
+    
+    if not user:
+        flash('User not found.', category='error')
+        return redirect(url_for('views.home'))
+    
+    # Get user's posts sorted by date descending
+    posts = Post.query.filter_by(author=user.id).order_by(Post.date_created.desc()).all()
+    
+    # Calculate total likes and comments for the user
+    total_likes = db.session.query(Like).join(Post).filter(Post.author == user.id).count()
+    total_comments = db.session.query(Comment).join(Post).filter(Post.author == user.id).count()
+    
+    return render_template("user_profile.html", user=current_user, profile_user=user, 
+                         posts=posts, total_likes=total_likes, total_comments=total_comments)
+
+
+@views.route("/search")
+@login_required
+def search():
+    query = request.args.get('q', '')
+    
+    if query:
+        # Full text search on title and content
+        posts = Post.query.filter(
+            Post.text.ilike(f'%{query}%')
+        ).all()
+    else:
+        posts = []
+    
+    return render_template("search.html", user=current_user, query=query, posts=posts)
+
+
 @views.route("/create-post", methods=['GET', 'POST'])
 @login_required
 def create_post():
@@ -102,17 +138,40 @@ def delete_comment(comment_id):
 @login_required
 def like(post_id):
     post = Post.query.filter_by(id=post_id).first()
-    like = Like.query.filter_by(
-        author=current_user.id, post_id=post_id).first()
-
+    
     if not post:
         return jsonify({'error': 'Post does not exist.'}, 400)
-    elif like:
+    
+    # Check if user already liked this post
+    like = Like.query.filter_by(
+        author=current_user.id, post_id=post_id).first()
+    
+    # Check if user liked any post today (simple limit: 1 like per day)
+    today_like = Like.query.filter(
+        Like.author == current_user.id,
+        Like.date_created >= func.now() - func.interval(1, 'day')
+    ).first()
+    
+    if like:
+        # Unlike the post
         db.session.delete(like)
         db.session.commit()
+        action = 'unliked'
+    elif today_like:
+        # User already liked something today
+        return jsonify({'error': 'You can only like one post per day.'}, 400)
     else:
+        # Like the post
         like = Like(author=current_user.id, post_id=post_id)
         db.session.add(like)
         db.session.commit()
-
-    return jsonify({"likes": len(post.likes), "liked": current_user.id in map(lambda x: x.author, post.likes)})
+        action = 'liked'
+    
+    # Update likes count
+    likes_count = Like.query.filter_by(post_id=post_id).count()
+    
+    return jsonify({
+        "likes": likes_count,
+        "liked": current_user.id in map(lambda x: x.author, post.likes),
+        "action": action
+    })
