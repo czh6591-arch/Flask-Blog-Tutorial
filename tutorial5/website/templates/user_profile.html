@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile_user.username }}'s Profile{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <img src="{{ url_for('static', filename='images/' + profile_user.avatar) }}" 
+                         alt="{{ profile_user.username }}'s avatar" 
+                         class="img-fluid rounded-circle mb-3" 
+                         style="width: 150px; height: 150px; object-fit: cover;">
+                    <h3 class="card-title">{{ profile_user.username }}</h3>
+                    <p class="card-text">{{ profile_user.bio or 'No bio yet.' }}</p>
+                    <p class="text-muted">
+                        Joined {{ profile_user.date_created.strftime('%B %Y') }}
+                    </p>
+                    <div class="row mt-3">
+                        <div class="col">
+                            <h4>{{ posts|length }}</h4>
+                            <p class="text-muted">Posts</p>
+                        </div>
+                        <div class="col">
+                            <h4>{{ posts|sum(attribute='comment_count') }}</h4>
+                            <p class="text-muted">Comments</p>
+                        </div>
+                        <div class="col">
+                            <h4>{{ total_likes }}</h4>
+                            <p class="text-muted">Likes</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <h3 class="mb-4">Posts by {{ profile_user.username }}</h3>
+            {% for post in posts %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <img src="{{ url_for('static', filename='images/' + post.user.avatar) }}" 
+                                 alt="{{ post.user.username }}'s avatar" 
+                                 class="img-fluid rounded-circle me-2" 
+                                 style="width: 40px; height: 40px; object-fit: cover;">
+                            <a href="{{ url_for('views.user_profile', username=post.user.username) }}" 
+                               class="text-decoration-none text-dark">
+                                {{ post.user.username }}
+                            </a>
+                            <span class="text-muted ms-2">{{ post.date_created.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </div>
+                        {% if current_user.id == post.author %}
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" 
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-ellipsis-h"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{{ url_for('views.delete_post', id=post.id) }}">
+                                    <i class="fas fa-trash text-danger"></i> Delete
+                                </a></li>
+                            </ul>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <p class="card-text mt-3">{{ post.text }}</p>
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="d-flex align-items-center">
+                            <button class="btn btn-sm btn-outline-primary like-btn" 
+                                    data-post-id="{{ post.id }}">
+                                <i class="fas fa-thumbs-up"></i>
+                                <span class="ms-1 like-count">{{ post.likes|length }}</span>
+                            </button>
+                            <span class="text-muted ms-3">{{ post.comment_count }} comments</span>
+                        </div>
+                        <a href="#" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-comment"></i> Comment
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% if posts|length == 0 %}
+            <div class="card">
+                <div class="card-body text-center">
+                    <p class="text-muted">No posts yet.</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='index.js') }}"></script>
+{% endblock %}
