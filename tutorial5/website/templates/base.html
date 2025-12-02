@@ -28,15 +28,27 @@
           <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbar">
-          <div class="navbar-nav">
+          <div class="navbar-nav me-auto">
             <a class="nav-item nav-link" href="/home">Home</a>
             {% if user.is_authenticated %}
+            <a class="nav-item nav-link" href="/user/{{user.username}}">Profile</a>
+            <a class="nav-item nav-link" href="/search">Search</a>
             <a class="nav-item nav-link" href="/logout">Logout</a>
             {% else %}
+            <a class="nav-item nav-link" href="/search">Search</a>
             <a class="nav-item nav-link" href="/login">Login</a>
             <a class="nav-item nav-link" href="/sign-up">Sign Up</a>
             {% endif %}
           </div>
+          {% if user.is_authenticated %}
+          <form class="d-flex" role="search" method="GET" action="/search">
+            <input class="form-control me-2" type="search" placeholder="Search..." 
+                   aria-label="Search" name="q" style="width: 200px;">
+            <button class="btn btn-outline-light" type="submit">
+                <i class="fas fa-search"></i>
+            </button>
+          </form>
+          {% endif %}
         </div>
       </div>
     </nav>
